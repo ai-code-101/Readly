@@ -11,6 +11,7 @@ export type User = {
   phone: string | null;
   email: string | null;
   googleLinked: boolean;
+  hasPassword: boolean;
   username: string | null;
   displayName: string;
   bio: string;
@@ -51,6 +52,9 @@ export const auth = {
   config: () => call<{ googleClientId: string }>("/auth/config"),
   /** Exchanges a Google ID token for a Readly session (cookie). */
   google: (credential: string) => call<Me>("/auth/google", json("POST", { credential })),
+  signUp: (a: { email: string; password: string; username: string; displayName: string }) => call<Me>("/auth/signup", json("POST", a)),
+  signIn: (email: string, password: string) => call<Me>("/auth/signin", json("POST", { email, password })),
+  changePassword: (current: string, next: string) => call<void>("/me/password", json("PUT", { current, new: next })),
   logout: () => call<void>("/auth/logout", { method: "POST" }),
 };
 

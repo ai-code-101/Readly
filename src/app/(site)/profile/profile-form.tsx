@@ -5,12 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/avatar";
 import { useAccess } from "@/components/access-provider";
-import { notifyAccessChanged, type Me } from "@/lib/access";
+import { auth, notifyAccessChanged, type Me } from "@/lib/access";
 import { profiles } from "@/lib/community";
-
-const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
-
-type Check = { state: "idle" | "checking" | "ok" | "bad"; message?: string };
+import { cleanUsername, useUsernameCheck } from "@/lib/use-username";
 
 /** Create (mode "setup") or edit a community profile. */
 export function ProfileForm({ mode, next }: { mode: "setup" | "edit"; next: string }) {
@@ -34,38 +31,15 @@ function Form({ me, mode, next }: { me: Me; mode: "setup" | "edit"; next: string
   const [username, setUsername] = useState(me.user.username ?? suggest(me.user.displayName));
   const [displayName, setDisplayName] = useState(me.user.displayName);
   const [bio, setBio] = useState(me.user.bio);
-  const [check, setCheck] = useState<Check>({ state: "idle" });
   const [busy, setBusy] = useState(false);
   const [picBusy, setPicBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const clean = username.trim().replace(/^@/, "").toLowerCase();
-  const unchanged = clean === (user.username ?? "");
+  const clean = cleanUsername(username);
 
-  // Live "is this username free?" check.
-  useEffect(() => {
-    if (unchanged) return;
-    if (!USERNAME_RE.test(clean)) return;
-    let live = true;
-    const t = setTimeout(async () => {
-      setCheck({ state: "checking" });
-      try {
-        const r = await profiles.available(clean);
-        if (live) setCheck(r.available ? { state: "ok", message: `@${r.username} is available` } : { state: "bad", message: r.reason });
-      } catch {
-        if (live) setCheck({ state: "idle" });
-      }
-    }, 400);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [clean, unchanged]);
-
-  const formatError = clean && !USERNAME_RE.test(clean) ? "3–20 characters: letters, numbers and _" : null;
-  const shown: Check = unchanged ? { state: "idle" } : formatError ? { state: "bad", message: formatError } : check;
+  const shown = useUsernameCheck(clean, user.username);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -190,14 +164,67 @@ function Form({ me, mode, next }: { me: Me; mode: "setup" | "edit"; next: string
         </button>
       </form>
 
+      {mode === "edit" && user.email && <PasswordSection hasPassword={user.hasPassword} onSaved={() => setUser({ ...user, hasPassword: true })} />}
+
       {mode === "edit" && (
         <div className="mt-6 flex flex-col items-center gap-3 text-sm">
           {user.username && <Link href={`/u/${user.username}`} className="font-semibold text-forest-700 underline">View your public profile</Link>}
-          <p className="text-xs text-muted">Signed in as {user.email ?? "your Google account"}</p>
+          <p className="text-xs text-muted">Signed in as {user.email ?? "your Google account"}{user.googleLinked ? " · Google" : ""}</p>
           <button onClick={() => access.signOut().then(() => router.push("/"))} className="font-semibold text-red-700 underline">Sign out</button>
         </div>
       )}
     </main>
+  );
+}
+
+/** Change the password, or add one to an account that signs in with Google. */
+function PasswordSection({ hasPassword, onSaved }: { hasPassword: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "saved" | string>("idle");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setState("busy");
+    try {
+      await auth.changePassword(current, next);
+      setCurrent("");
+      setNext("");
+      setState("saved");
+      setOpen(false);
+      onSaved();
+    } catch (err) {
+      setState((err as Error).message);
+    }
+  }
+
+  return (
+    <section className="mt-6 rounded-3xl border border-cream-200 bg-white p-6">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-bold text-forest-800">Password</p>
+          <p className="text-xs text-muted">{hasPassword ? "Sign in with your email and password." : "Add a password to also sign in with your email."}</p>
+        </div>
+        {!open && <button onClick={() => { setOpen(true); setState("idle"); }} className="btn-outline px-4 py-1.5 text-sm">{hasPassword ? "Change" : "Add"}</button>}
+      </div>
+      {state === "saved" && <p role="status" className="mt-3 text-sm text-forest-700">Password saved.</p>}
+      {open && (
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          {hasPassword && (
+            <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required placeholder="Current password"
+              className="w-full rounded-2xl border-2 border-cream-200 px-4 py-3 outline-none focus:border-forest-700" />
+          )}
+          <input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" required minLength={8} maxLength={72} placeholder="New password (8+ characters)"
+            className="w-full rounded-2xl border-2 border-cream-200 px-4 py-3 outline-none focus:border-forest-700" />
+          {state !== "idle" && state !== "busy" && state !== "saved" && <p role="alert" className="text-sm text-red-700">{state}</p>}
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setOpen(false)} className="btn-outline flex-1">Cancel</button>
+            <button disabled={state === "busy" || next.length < 8} className="btn-primary flex-1">{state === "busy" ? "Saving…" : "Save password"}</button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 

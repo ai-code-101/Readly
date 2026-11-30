@@ -32,10 +32,42 @@ export type Comment = {
 
 export type PostPage = { items: Post[]; total: number; page: number; pageSize: number };
 
-export type PublicProfile = { username: string; displayName: string; bio: string; avatarUrl: string; joinedAt: string };
+export type PublicProfile = {
+  username: string;
+  displayName: string;
+  bio: string;
+  avatarUrl: string;
+  joinedAt: string;
+  stats: { posts: number; comments: number; likesReceived: number };
+};
+
+export type Notification = {
+  id: string;
+  kind: "like_post" | "like_comment" | "comment" | "reply" | "mention";
+  postId: string;
+  commentId: string | null;
+  snippet: string;
+  actor: Author;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export const NOTIFICATIONS_EVENT = "readly:notifications";
+
+export const notifications = {
+  list: () => call<{ items: Notification[]; unread: number }>("/me/notifications"),
+  unread: () => call<{ unread: number }>("/me/notifications/unread"),
+  markRead: () => call<void>("/me/notifications/read", { method: "POST" }),
+};
+
+/** Books to tag a post with (search by title or author). */
+export const searchBooks = (q: string) =>
+  call<{ items: { slug: string; title: string; author: string; thumbUrl: string }[] }>(
+    `/books?q=${encodeURIComponent(q)}&pageSize=6`,
+  ).then((r) => r.items);
 
 export const community = {
-  posts: (q: { book?: string; user?: string; page?: number; pageSize?: number } = {}) => {
+  posts: (q: { book?: string; user?: string; sort?: "latest" | "popular"; page?: number; pageSize?: number } = {}) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(q)) if (v) qs.set(k, String(v));
     return call<PostPage>(`/community/posts?${qs}`);

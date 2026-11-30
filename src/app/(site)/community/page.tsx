@@ -7,7 +7,9 @@ export const metadata: Metadata = { title: "Community", description: "Talk about
 
 /** Community feed; ?book=<slug> shows one book's discussion. */
 export default async function CommunityPage(props: PageProps<"/community">) {
-  const slug = str((await props.searchParams).book);
+  const sp = await props.searchParams;
+  const slug = str(sp.book);
+  const sort = str(sp.sort) === "popular" ? "popular" : "latest";
   const book = slug ? await getBook(slug) : null;
 
   return (
@@ -25,8 +27,23 @@ export default async function CommunityPage(props: PageProps<"/community">) {
           <p className="mt-1 text-sm text-muted">Recommendations, questions and book talk from readers like you.</p>
         </>
       )}
-      <div className="mt-6">
-        <Feed book={book ? { slug: book.slug, title: book.title } : undefined} />
+      <nav className="mt-6 flex gap-2" aria-label="Sort posts">
+        {(["latest", "popular"] as const).map((s) => {
+          const qs = new URLSearchParams({ ...(book ? { book: book.slug } : {}), ...(s === "popular" ? { sort: s } : {}) });
+          return (
+            <Link
+              key={s}
+              href={`/community${qs.size ? `?${qs}` : ""}`}
+              aria-current={sort === s ? "page" : undefined}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${sort === s ? "bg-forest-800 text-white" : "border border-cream-300 bg-white text-forest-800"}`}
+            >
+              {s === "latest" ? "Latest" : "Popular"}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="mt-4">
+        <Feed key={sort} sort={sort} book={book ? { slug: book.slug, title: book.title } : undefined} />
       </div>
     </main>
   );

@@ -17,6 +17,7 @@ export function Feed({
   pageSize = 15,
   limit,
   empty,
+  sort,
 }: {
   book?: { slug: string; title: string };
   user?: string;
@@ -25,6 +26,7 @@ export function Feed({
   /** Show at most this many posts and a "See all" link (book page preview). */
   limit?: number;
   empty?: string;
+  sort?: "latest" | "popular";
 }) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -37,7 +39,7 @@ export function Feed({
   const load = useCallback(
     async (p: number) => {
       try {
-        const r = await community.posts({ book: bookSlug, user, page: p, pageSize: limit ?? pageSize });
+        const r = await community.posts({ book: bookSlug, user, sort, page: p, pageSize: limit ?? pageSize });
         setPosts((prev) => (p === 1 || !prev ? r.items : [...prev, ...r.items.filter((x) => !prev.some((y) => y.id === x.id))]));
         setTotal(r.total);
         setPage(p);
@@ -46,7 +48,7 @@ export function Feed({
         setError((e as Error).message);
       }
     },
-    [bookSlug, user, limit, pageSize],
+    [bookSlug, user, sort, limit, pageSize],
   );
 
   useEffect(() => {

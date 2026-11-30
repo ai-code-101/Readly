@@ -40,6 +40,16 @@ export function PublicProfileView({ username }: { username: string }) {
             <h1 className="font-display text-3xl text-forest-800">{profile.displayName || `@${profile.username}`}</h1>
             <p className="text-sm text-muted">@{profile.username} · joined {new Date(profile.joinedAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
             {profile.bio && <p className="mt-2 text-[15px] text-ink">{profile.bio}</p>}
+            {profile.stats && (
+              <dl className="mt-3 flex justify-center gap-5 text-sm sm:justify-start">
+                {[["Posts", profile.stats.posts], ["Comments", profile.stats.comments], ["Likes", profile.stats.likesReceived]].map(([k, v]) => (
+                  <div key={k} className="flex items-baseline gap-1.5">
+                    <dd className="font-bold text-forest-800">{Number(v).toLocaleString()}</dd>
+                    <dt className="text-muted">{k}</dt>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
           {mine && <Link href="/profile" className="btn-outline px-5 py-2">Edit profile</Link>}
         </section>

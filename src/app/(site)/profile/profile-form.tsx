@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/avatar";
+import { AvatarCropper } from "@/components/avatar-cropper";
 import { useAccess } from "@/components/access-provider";
 import { auth, notifyAccessChanged, type Me } from "@/lib/access";
 import { profiles } from "@/lib/community";
@@ -36,6 +37,7 @@ function Form({ me, mode, next }: { me: Me; mode: "setup" | "edit"; next: string
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
 
   const clean = cleanUsername(username);
 
@@ -59,20 +61,28 @@ function Form({ me, mode, next }: { me: Me; mode: "setup" | "edit"; next: string
     }
   }
 
-  async function pickPicture(file: File | undefined) {
+  // Choosing a photo opens the cropper; the cropped square is what gets uploaded.
+  function pickPicture(file: File | undefined) {
+    if (fileRef.current) fileRef.current.value = "";
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) return setError("That picture is too large (max 10 MB).");
+    if (!file.type.startsWith("image/")) return setError("Choose a photo (JPEG, PNG, WebP or GIF).");
+    if (file.size > 40 * 1024 * 1024) return setError("That picture is too large (max 40 MB).");
+    setError(null);
+    setCropping(file);
+  }
+
+  async function uploadCropped(blob: Blob) {
+    setCropping(null);
     setPicBusy(true);
     setError(null);
     try {
-      const res = await profiles.uploadAvatar(file);
+      const res = await profiles.uploadAvatar(blob);
       setUser(res.user);
       notifyAccessChanged();
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setPicBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -112,7 +122,8 @@ function Form({ me, mode, next }: { me: Me; mode: "setup" | "edit"; next: string
               </button>
             )}
           </div>
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => pickPicture(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickPicture(e.target.files?.[0])} />
+          {cropping && <AvatarCropper file={cropping} onCancel={() => setCropping(null)} onDone={uploadCropped} />}
         </div>
 
         <label className="mt-6 block text-xs font-bold uppercase tracking-wider text-forest-800" htmlFor="pf-username">Username</label>

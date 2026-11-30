@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { AccountButton, MobileAccount } from "./account-button";
 import { SubscribeButton } from "./subscribe-button";
+import { NotificationBell } from "./community/notification-bell";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -36,10 +37,12 @@ export function SiteHeader() {
         </form>
         <div className="hidden items-center gap-3 md:flex">
           <SubscribeButton className="!py-2.5" />
+          <NotificationBell />
           <AccountButton />
         </div>
         <div className="ml-auto flex items-center gap-2 md:hidden">
           <SubscribeButton className="!px-4 !py-2.5" />
+          <NotificationBell />
           <MobileAccount />
         </div>
       </div>

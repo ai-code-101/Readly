@@ -7,6 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { useAccess } from "@/components/access-provider";
 import { Composer } from "@/components/community/composer";
 import { AuthorLink, LikeButton, PostCard, ReportDialog } from "@/components/community/post-card";
+import { RichText } from "@/components/community/rich-text";
 import { ApiError } from "@/lib/access";
 import { community, timeAgo, type Comment, type Post } from "@/lib/community";
 
@@ -102,7 +103,7 @@ function CommentItem({ comment, now, onDeleted }: { comment: Comment; now: numbe
           <Link href={`/u/${comment.author.username}`} className="font-bold text-forest-900 hover:underline">{comment.author.displayName || `@${comment.author.username}`}</Link>
           <span className="text-muted"> · {timeAgo(comment.createdAt, now)}</span>
         </p>
-        <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-ink">{comment.body}</p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-ink"><RichText text={comment.body} /></p>
         <div className="mt-2 flex items-center gap-4 text-xs text-muted">
           <LikeButton target="comments" id={comment.id} liked={comment.likedByMe} count={comment.likeCount} />
           {comment.mine ? (

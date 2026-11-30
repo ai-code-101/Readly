@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { RichText } from "./rich-text";
 import { Avatar } from "@/components/avatar";
 import { useAccess } from "@/components/access-provider";
 import { community, timeAgo, type Author, type Post } from "@/lib/community";
@@ -20,9 +22,14 @@ export function PostCard({
   onDeleted?: () => void;
   onEdit?: () => void;
 }) {
+  const router = useRouter();
   const [revealed, setRevealed] = useState(false);
   const hidden = post.spoiler && !revealed && !post.mine;
-  const body = <p className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink ${hidden ? "select-none blur-sm" : ""}`}>{post.body}</p>;
+  const body = (
+    <p className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink ${hidden ? "select-none blur-sm" : ""}`}>
+      {hidden ? post.body : <RichText text={post.body} />}
+    </p>
+  );
 
   return (
     <article className="rounded-3xl border border-cream-200 bg-white p-4 sm:p-5">
@@ -44,7 +51,13 @@ export function PostCard({
 
       <div className="relative mt-3">
         {post.spoiler && post.mine && <span className="mb-1.5 inline-block rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-forest-900">⚠ Spoiler</span>}
-        {linkToPost && !hidden ? <Link href={`/community/post/${post.id}`} className="block">{body}</Link> : body}
+        {linkToPost && !hidden ? (
+          // Whole text opens the post; links and @mentions inside keep working.
+          <div role="link" tabIndex={0} className="cursor-pointer" onClick={() => router.push(`/community/post/${post.id}`)}
+            onKeyDown={(e) => e.key === "Enter" && router.push(`/community/post/${post.id}`)}>
+            {body}
+          </div>
+        ) : body}
         {hidden && (
           <button onClick={() => setRevealed(true)} className="absolute inset-0 grid place-items-center">
             <span className="rounded-full bg-forest-900 px-4 py-1.5 text-xs font-semibold text-white shadow">⚠ Spoiler · tap to show</span>
@@ -58,6 +71,7 @@ export function PostCard({
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
           {post.commentCount}<span className="sr-only"> comments</span>
         </Link>
+        <ShareButton post={post} />
       </footer>
     </article>
   );
@@ -68,6 +82,34 @@ export function AuthorLink({ author, size = "sm" }: { author: Author; size?: "xs
     <Link href={`/u/${author.username}`} aria-label={`@${author.username}`}>
       <Avatar person={author} size={size} />
     </Link>
+  );
+}
+
+/** Native share sheet on phones; copies the link elsewhere. */
+function ShareButton({ post }: { post: Post }) {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    const url = `${window.location.origin}/community/post/${post.id}`;
+    const title = post.book ? `About ${post.book.title} on Readly` : "A post on Readly";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: post.spoiler ? "Spoiler warning!" : post.body.slice(0, 120), url });
+      } catch {}
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
+  return (
+    <button onClick={share} className="ml-auto flex items-center gap-1.5 hover:text-forest-800" aria-label="Share post">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+      </svg>
+      <span className="text-xs">{copied ? "Link copied" : "Share"}</span>
+    </button>
   );
 }
 

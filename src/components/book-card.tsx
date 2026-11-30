@@ -26,7 +26,10 @@ export function BookCard({ book, priority }: { book: Book; priority?: boolean })
         </div>
         <h3 className="font-display text-lg leading-snug text-ink group-hover:text-forest-700">{book.title}</h3>
         {book.author && <p className="mt-0.5 text-xs text-muted">by {book.author}</p>}
-        {book.isFree && <span className="mt-2 w-fit rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-forest-900">Free</span>}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {book.isFree && <span className="w-fit rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-forest-900">Free</span>}
+          {book.audioTracks > 0 && <span className="w-fit rounded-full bg-forest-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-forest-800">🎧 Audio</span>}
+        </div>
       </div>
     </Link>
   );

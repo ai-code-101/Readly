@@ -6,8 +6,22 @@ export const FREE_BOOK_LIMIT = 5;
 const FREE_KEY = "readly:free-books";
 export const ACCESS_EVENT = "readly:access";
 
+export type User = {
+  id: string;
+  phone: string | null;
+  email: string | null;
+  googleLinked: boolean;
+  username: string | null;
+  displayName: string;
+  bio: string;
+  avatarUrl: string;
+  hasProfile: boolean;
+  suspendedAt: string | null;
+  createdAt: string;
+};
+
 export type Me = {
-  user: { id: string; phone: string; createdAt: string };
+  user: User;
   subscription: { id: string; plan: string; amountKes: number; startsAt: string; endsAt: string } | null;
   subscribed: boolean;
 };
@@ -34,8 +48,20 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const auth = {
   /** The signed-in reader, or null. */
   me: () => call<Me>("/me").catch((e) => (e instanceof ApiError && e.status === 401 ? null : Promise.reject(e))),
+  config: () => call<{ googleClientId: string }>("/auth/config"),
+  /** Exchanges a Google ID token for a Readly session (cookie). */
+  google: (credential: string) => call<Me>("/auth/google", json("POST", { credential })),
   logout: () => call<void>("/auth/logout", { method: "POST" }),
 };
+
+export const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+/** Shared fetch for other client modules (community, profiles). */
+export const apiCall = call;
 
 export type ServerProgress = { slug: string; title: string; author: string; thumbUrl: string; cfi: string; percent: number; chapter: string; updatedAt: string };
 
@@ -81,6 +107,12 @@ export function unlockFreeBook(slug: string): boolean {
 
 export function notifyAccessChanged() {
   window.dispatchEvent(new Event(ACCESS_EVENT));
+}
+
+/** How to name the signed-in reader in the UI. */
+export function accountLabel(u: User) {
+  if (u.username) return `@${u.username}`;
+  return u.displayName || u.email || (u.phone ? prettyPhone(u.phone) : "Your account");
 }
 
 /** "254743410697" -> "0743 410 697" */

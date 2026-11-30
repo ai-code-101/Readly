@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
-import { AccountButton } from "./account-button";
+import { AccountButton, MobileAccount } from "./account-button";
 import { SubscribeButton } from "./subscribe-button";
 
 const NAV = [
@@ -8,6 +8,7 @@ const NAV = [
   { href: "/discover", label: "Discover" },
   { href: "/browse", label: "Browse" },
   { href: "/discover?staffPick=1", label: "Staff Picks" },
+  { href: "/community", label: "Community" },
   { href: "/library", label: "Library" },
 ];
 
@@ -37,8 +38,9 @@ export function SiteHeader() {
           <SubscribeButton className="!py-2.5" />
           <AccountButton />
         </div>
-        <div className="ml-auto md:hidden">
+        <div className="ml-auto flex items-center gap-2 md:hidden">
           <SubscribeButton className="!px-4 !py-2.5" />
+          <MobileAccount />
         </div>
       </div>
     </header>

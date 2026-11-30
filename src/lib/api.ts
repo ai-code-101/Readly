@@ -31,6 +31,8 @@ export type Book = {
   coverUrl: string;
   thumbUrl: string;
   epubUrl: string;
+  audioTracks: number;
+  audioSeconds: number;
 };
 
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
@@ -42,6 +44,7 @@ export type BookQuery = {
   trending?: boolean;
   staffPick?: boolean;
   free?: boolean;
+  audio?: boolean;
   page?: number;
   pageSize?: number;
 };
@@ -83,6 +86,9 @@ export const getCategory = (slug: string) => maybe<Category>(`/categories/${enco
 export const getBook = (slug: string) => maybe<Book>(`/books/${encodeURIComponent(slug)}`);
 export const getRelated = (slug: string, limit = 8) =>
   get<Book[]>(`/books/${encodeURIComponent(slug)}/related?limit=${limit}`);
+export type AudioTrack = { id: string; title: string; position: number; durationSeconds: number; sizeBytes: number; url: string };
+export const getAudio = (slug: string) => get<AudioTrack[]>(`/books/${encodeURIComponent(slug)}/audio`);
+
 export const getBookOfTheDay = () => maybe<Book>("/featured/book-of-the-day");
 
 export function getBooks(q: BookQuery = {}) {

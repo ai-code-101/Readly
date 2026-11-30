@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shelf } from "@/components/book-card";
 import { BookActions } from "@/components/book-actions";
+import { Feed } from "@/components/community/feed";
 import { Cover } from "@/components/cover";
 import { Rating } from "@/components/rating";
 import { getBook, getRelated } from "@/lib/api";
@@ -59,6 +60,7 @@ export default async function BookPage(props: PageProps<"/books/[slug]">) {
               book={{ slug: book.slug, title: book.title, author: book.author, thumbUrl: book.thumbUrl }}
               canRead={!!book.epubUrl}
               isFree={book.isFree}
+              audio={{ tracks: book.audioTracks, seconds: book.audioSeconds }}
             />
           </div>
 
@@ -72,6 +74,16 @@ export default async function BookPage(props: PageProps<"/books/[slug]">) {
           )}
         </div>
       </div>
+
+      <section className="mx-auto mt-16 max-w-2xl" aria-labelledby="discussion">
+        <div className="mb-4 flex items-end justify-between">
+          <h2 id="discussion" className="font-display text-3xl text-forest-800">Discussion</h2>
+          <Link href={`/community?book=${encodeURIComponent(book.slug)}`} className="text-xs font-semibold uppercase tracking-wider text-forest-700 hover:underline">
+            See all
+          </Link>
+        </div>
+        <Feed book={{ slug: book.slug, title: book.title }} limit={3} empty={`No one has talked about ${book.title} yet. Start the conversation!`} />
+      </section>
 
       {related.length > 0 && (
         <section className="mt-20">

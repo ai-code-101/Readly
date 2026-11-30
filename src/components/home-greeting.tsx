@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { allProgress, SHELF_EVENT, type Progress } from "@/lib/shelf";
-import { prettyPhone } from "@/lib/access";
+import { accountLabel } from "@/lib/access";
 import { useAccess } from "./access-provider";
 
 /** Small personal strip on Home: subscription state (subscribers only) + "continue reading". */
@@ -27,7 +27,7 @@ export function HomeGreeting() {
         <div className="rounded-2xl bg-gold/15 px-4 py-3 text-sm">
           <p className="font-bold text-forest-900">Readly Premium · active</p>
           <p className="text-xs text-forest-900/80">
-            {prettyPhone(access.me.user.phone)} · until{" "}
+            {accountLabel(access.me.user)} · until{" "}
             {access.me.subscription && new Date(access.me.subscription.endsAt).toLocaleString("en-KE", { weekday: "short", hour: "numeric", minute: "2-digit" })}
           </p>
         </div>

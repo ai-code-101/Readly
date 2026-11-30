@@ -16,6 +16,12 @@ type Access = {
   openPaywall: (book: PaywallBook, then?: () => void) => void;
   /** Subscribe without a specific book (Subscribe Now button). */
   openSubscribe: () => void;
+  /**
+   * Community features need an account with a profile. Returns true when the
+   * reader has one; otherwise sends them to sign in / create a profile and
+   * back to `next` (default: the current page) afterwards.
+   */
+  ensureProfile: (next?: string) => boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -56,6 +62,18 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       canRead: (b) => b.isFree || subscribed || freeUsed.includes(b.slug),
       openPaywall: (book, then) => setPaywall({ book, then }),
       openSubscribe: () => router.push("/subscription"),
+      ensureProfile: (next) => {
+        const back = encodeURIComponent(next ?? window.location.pathname + window.location.search);
+        if (!me) {
+          router.push(`/signin?next=${back}`);
+          return false;
+        }
+        if (!me.user.hasProfile) {
+          router.push(`/profile/setup?next=${back}`);
+          return false;
+        }
+        return true;
+      },
       refresh,
       signOut: async () => {
         await auth.logout().catch(() => {});

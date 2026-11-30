@@ -11,6 +11,7 @@ const REQUEST_HEADERS = ["content-type", "content-length", "cookie", "authorizat
 const RESPONSE_HEADERS = [
   "content-type", "content-length", "content-range", "accept-ranges",
   "etag", "last-modified", "cache-control", "retry-after", "x-content-type-options",
+  "location", // audio and pictures on Cloud Storage redirect to a signed URL
 ];
 
 async function proxy(req: NextRequest, ctx: RouteContext<"/api/v1/[...path]">) {

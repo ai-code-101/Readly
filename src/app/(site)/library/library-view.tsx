@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { allProgress, getSaved, SHELF_EVENT, type BookRef, type Progress, type Saved } from "@/lib/shelf";
-import { prettyPhone, progressApi, type ServerProgress } from "@/lib/access";
+import { accountLabel, progressApi, type ServerProgress } from "@/lib/access";
 import { useAccess } from "@/components/access-provider";
 
 /** Merge browser and account progress, keeping the newest position per book. */
@@ -46,7 +46,7 @@ export function LibraryView() {
     <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-cream-200 bg-white p-5">
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-muted">Signed in as</p>
-        <p className="text-lg font-bold text-forest-800">{prettyPhone(access.me.user.phone)}</p>
+        <p className="text-lg font-bold text-forest-800">{accountLabel(access.me.user)}</p>
         <p className="text-sm text-muted">
           {access.subscribed && access.me.subscription
             ? `Readly Premium · active until ${new Date(access.me.subscription.endsAt).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}`

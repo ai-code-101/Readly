@@ -33,7 +33,7 @@ export function ManageSubscription() {
           {autoRenew ? `Renews automatically on ${fmt(renews)}` : `Ends on ${fmt(renews)}`}
         </p>
         <p className="mt-1 text-sm font-semibold">Ksh {PLAN.price} / day</p>
-        {access.me && <p className="mt-3 border-t border-white/15 pt-3 text-xs text-forest-100/80">Billed to {prettyPhone(access.me.user.phone)} · Airtime</p>}
+        {access.me?.user.phone && <p className="mt-3 border-t border-white/15 pt-3 text-xs text-forest-100/80">Billed to {prettyPhone(access.me.user.phone)} · Airtime</p>}
       </div>
 
       <p className="mb-2 mt-7 text-xs font-bold uppercase tracking-wider text-muted">Settings</p>
